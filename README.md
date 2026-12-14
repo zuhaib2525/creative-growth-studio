@@ -15,14 +15,24 @@ npm run dev
 npm run build
 ```
 
-The static website is generated in `out/`. Upload the contents of that folder to a static host when the domain and hosting provider are ready.
+The site is deployed on Vercel. The API route used by the contact forms runs server-side there.
+
+## Contact form delivery
+
+The contact panel has three routes: creative audit submissions go to `studio@zestai.in`, billing questions go to `billing@zestai.in`, and partnership inquiries go to `partnerships@zestai.in`.
+
+Email delivery uses the Resend API from `src/app/api/contact/route.ts`. To activate delivery in Vercel:
+
+1. Create a Resend account and add `send.zestai.in` as a sending domain. Add the DNS records Resend provides at the DNS provider for `zestai.in`, then verify the domain in Resend. Using a sending subdomain keeps the existing root-domain email records separate.
+2. Create a Resend API key and add it in the Vercel project under **Settings → Environment Variables** as `RESEND_API_KEY` for Production. Keep the key private; do not add it to GitHub or a `NEXT_PUBLIC_` variable.
+3. Redeploy the Vercel project after both steps. The sender defaults to `Creative Growth Studio <forms@send.zestai.in>`; `CONTACT_FROM_EMAIL` can override it if needed.
+
+The API key is intentionally not included in this repository. Until it is set and the sending domain is verified, the forms will display a delivery error rather than claim a message was sent.
 
 ## Before launch
 
-1. In `src/data/site.ts`, set the studio name, purchased domain and contact email. The current `.example` address is a placeholder for the domain you plan to buy.
-2. Replace the placeholder domain in `public/robots.txt` and `public/sitemap.xml`.
-3. Add customer names or written quotes to the testimonial cards only after those details are approved. The videos currently use neutral labels and include no invented quotes or client names.
-4. The audit form does not send data to a server. With a contact email configured, submission opens the visitor's mail app with the form details. Without one, the form clearly says that nothing was sent.
+1. `siteUrl` is set to `https://studio.zestai.in`; update `public/robots.txt` and `public/sitemap.xml` if the public domain changes.
+2. Add customer names or written quotes to the testimonial cards only after those details are approved. The videos currently use neutral labels and include no invented quotes or client names.
 
 ## Film assets
 

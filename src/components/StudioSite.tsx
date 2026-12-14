@@ -248,56 +248,121 @@ function FilmExperience() {
   );
 }
 
+type ContactFormKind = "studio" | "billing" | "partnership";
+
+const contactFormOptions: { id: ContactFormKind; label: string; recipient: string }[] = [
+  { id: "studio", label: "Creative audit", recipient: "studio@zestai.in" },
+  { id: "billing", label: "Billing", recipient: "billing@zestai.in" },
+  { id: "partnership", label: "Partnerships", recipient: "partnerships@zestai.in" },
+];
+
 function ContactForm() {
+  const [formKind, setFormKind] = useState<ContactFormKind>("studio");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"success" | "error" | "">("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const selectedForm = contactFormOptions.find((item) => item.id === formKind)!;
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    if (!form.reportValidity()) return;
+    if (!form.reportValidity() || isSubmitting) return;
 
-    if (!siteConfig.contactEmail) {
-      setMessage("This form is not connected to an inbox yet. Your message has not been sent. Add a contact email in src/data/site.ts before launch.");
+    setIsSubmitting(true);
+    setMessage("");
+    setMessageType("");
+
+    try {
+      const fields = Object.fromEntries(new FormData(form).entries());
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ kind: formKind, fields }),
+      });
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(result.error || "We couldn't send your request. Please try again.");
+
+      setMessage(`Thanks — your message has been sent to ${selectedForm.recipient}.`);
+      setMessageType("success");
+      form.reset();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "We couldn't send your request. Please try again.");
       setMessageType("error");
-      return;
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const data = new FormData(form);
-    const subject = `Creative audit request — ${data.get("brand") || data.get("name")}`;
-    const body = [
-      `Name: ${data.get("name")}`,
-      `Work email: ${data.get("email")}`,
-      `Brand: ${data.get("brand")}`,
-      `Website: ${data.get("website") || "Not provided"}`,
-      `Monthly ad budget: ${data.get("budget")}`,
-      `Monthly video volume: ${data.get("volume")}`,
-      `Current challenge: ${data.get("challenge")}`,
-      `Creative requirements: ${data.get("requirements")}`,
-    ].join("\n");
-    window.location.href = `mailto:${siteConfig.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setMessage(`Your email app should open with the request. If it does not, email ${siteConfig.contactEmail} directly.`);
-    setMessageType("success");
   }
 
   return (
-    <form className="audit-form" onSubmit={handleSubmit}>
-      <div className="form-grid">
-        <label className="field"><span>Full name</span><input name="name" autoComplete="name" placeholder="Your name" required /></label>
-        <label className="field"><span>Work email</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label>
-        <label className="field"><span>Brand or company</span><input name="brand" autoComplete="organization" placeholder="Company name" required /></label>
-        <label className="field"><span>Website URL</span><input name="website" type="url" placeholder="https://" /></label>
-        <label className="field"><span>Monthly advertising budget</span><select name="budget" defaultValue="" required><option value="" disabled>Select a range</option><option>Under $5,000</option><option>$5,000–$20,000</option><option>$20,000–$75,000</option><option>$75,000+</option><option>Prefer not to say</option></select></label>
-        <label className="field"><span>Desired monthly video volume</span><select name="volume" defaultValue="" required><option value="" disabled>Select a range</option><option>1–4 videos</option><option>5–10 videos</option><option>11–20 videos</option><option>More than 20 videos</option><option>Not sure yet</option></select></label>
-        <label className="field field-full"><span>Current advertising challenge</span><input name="challenge" placeholder="What would you like to improve?" required /></label>
-        <label className="field field-full"><span>Creative requirements</span><textarea name="requirements" rows={4} placeholder="Tell us about the formats, products or audiences you have in mind." required /></label>
+    <div className="contact-form-panel">
+      <div className="contact-form-tabs" role="group" aria-label="Choose the right team">
+        {contactFormOptions.map((item) => (
+          <button
+            className={`contact-form-tab ${item.id === formKind ? "is-active" : ""}`}
+            key={item.id}
+            type="button"
+            aria-pressed={item.id === formKind}
+            disabled={isSubmitting}
+            onClick={() => {
+              setFormKind(item.id);
+              setMessage("");
+              setMessageType("");
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
-      <div className="form-submit-row">
-        <button type="submit" className="button button-light">Request my creative audit</button>
-        <p>We will use your answers to prepare a focused first conversation.</p>
-      </div>
-      {message && <p className={`form-message ${messageType}`} role="status">{message}</p>}
-    </form>
+      <p className="inquiry-destination">Your message will go to <strong>{selectedForm.recipient}</strong>.</p>
+      <form className="audit-form" onSubmit={handleSubmit}>
+        <div className="form-honeypot" aria-hidden="true">
+          <label>Leave this field empty<input name="website_confirm" tabIndex={-1} autoComplete="off" /></label>
+        </div>
+
+        {formKind === "studio" && (
+          <div className="form-grid">
+            <label className="field"><span>Full name</span><input name="name" autoComplete="name" placeholder="Your name" required /></label>
+            <label className="field"><span>Work email</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label>
+            <label className="field"><span>Brand or company</span><input name="brand" autoComplete="organization" placeholder="Company name" required /></label>
+            <label className="field"><span>Website URL</span><input name="website" type="url" placeholder="https://" /></label>
+            <label className="field"><span>Monthly advertising budget</span><select name="budget" defaultValue="" required><option value="" disabled>Select a range</option><option>Under $5,000</option><option>$5,000–$20,000</option><option>$20,000–$75,000</option><option>$75,000+</option><option>Prefer not to say</option></select></label>
+            <label className="field"><span>Desired monthly video volume</span><select name="volume" defaultValue="" required><option value="" disabled>Select a range</option><option>1–4 videos</option><option>5–10 videos</option><option>11–20 videos</option><option>More than 20 videos</option><option>Not sure yet</option></select></label>
+            <label className="field field-full"><span>Current advertising challenge</span><input name="challenge" placeholder="What would you like to improve?" required /></label>
+            <label className="field field-full"><span>Creative requirements</span><textarea name="requirements" rows={4} placeholder="Tell us about the formats, products or audiences you have in mind." required /></label>
+          </div>
+        )}
+
+        {formKind === "billing" && (
+          <div className="form-grid">
+            <label className="field"><span>Full name</span><input name="name" autoComplete="name" placeholder="Your name" required /></label>
+            <label className="field"><span>Work email</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label>
+            <label className="field"><span>Brand or company</span><input name="company" autoComplete="organization" placeholder="Company name" required /></label>
+            <label className="field"><span>Invoice or project reference</span><input name="reference" placeholder="Optional reference number" /></label>
+            <label className="field field-full"><span>Billing topic</span><select name="topic" defaultValue="" required><option value="" disabled>Select a topic</option><option>Invoice or receipt</option><option>Payment status</option><option>Update billing details</option><option>Refund or credit</option><option>Other billing question</option></select></label>
+            <label className="field field-full"><span>How can we help?</span><textarea name="message" rows={4} placeholder="Describe the billing question. Please don't include card numbers or passwords." required /></label>
+          </div>
+        )}
+
+        {formKind === "partnership" && (
+          <div className="form-grid">
+            <label className="field"><span>Full name</span><input name="name" autoComplete="name" placeholder="Your name" required /></label>
+            <label className="field"><span>Work email</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label>
+            <label className="field"><span>Organization</span><input name="organization" autoComplete="organization" placeholder="Company or organization" required /></label>
+            <label className="field"><span>Website URL</span><input name="website" type="url" placeholder="https://" /></label>
+            <label className="field field-full"><span>Partnership type</span><select name="partnershipType" defaultValue="" required><option value="" disabled>Select a collaboration type</option><option>Creator or UGC collaboration</option><option>Agency partnership</option><option>Brand collaboration</option><option>Production or technology partner</option><option>Other</option></select></label>
+            <label className="field field-full"><span>Tell us about the opportunity</span><textarea name="message" rows={4} placeholder="Share the idea, audience and what a successful collaboration could look like." required /></label>
+          </div>
+        )}
+
+        <div className="form-submit-row">
+          <button type="submit" className="button button-light" disabled={isSubmitting}>
+            {isSubmitting ? "Sending…" : formKind === "studio" ? "Request my creative audit" : formKind === "billing" ? "Send billing request" : "Send partnership inquiry"}
+          </button>
+          <p>{formKind === "studio" ? "We will use your answers to prepare a focused first conversation." : formKind === "billing" ? "We'll reply to the email address you provide." : "Tell us a little about the collaboration you have in mind."}</p>
+        </div>
+        {message && <p className={`form-message ${messageType}`} role="status" aria-live="polite">{message}</p>}
+      </form>
+    </div>
   );
 }
 
@@ -426,10 +491,10 @@ export default function StudioSite() {
         <section className="contact-section" id="contact">
           <div className="container contact-layout">
             <Reveal className="contact-copy">
-              <p className="eyebrow"><span className="eyebrow-line" /> Personalized creative audit</p>
-              <h2 className="section-heading">Let’s find your next<br /><em>creative opportunity.</em></h2>
-              <p>Share a little about your brand and what you are trying to solve. We will use it to shape a focused first conversation.</p>
-              <div className="contact-aside"><span className="contact-aside-mark">CGS</span><p>Bring the product, the challenge and the ambition. We will bring a point of view.</p></div>
+              <p className="eyebrow"><span className="eyebrow-line" /> Talk to our team</p>
+              <h2 className="section-heading">What can we<br /><em>help you with?</em></h2>
+              <p>Choose the right team and tell us what you need. Your message will be sent to the matching studio inbox.</p>
+              <div className="contact-aside"><span className="contact-aside-mark">CGS</span><p>Studio inquiries, billing support and partnership proposals each go to the right team.</p></div>
             </Reveal>
             <Reveal className="contact-form-wrap" delay={100}><ContactForm /></Reveal>
           </div>

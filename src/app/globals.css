@@ -219,6 +219,13 @@ h1 em, h2 em { color: var(--accent-bright); font-family: var(--serif); font-weig
 .contact-aside-mark { color: var(--accent); font-family: var(--serif); font-size: 18px; font-style: italic; }
 .contact-aside p { max-width: 245px; margin: 0; color: #8d9095; font-size: 10px; line-height: 1.6; }
 .contact-form-wrap { padding: 30px; border: 1px solid rgba(255,255,255,.13); background: rgba(17,18,20,.75); }
+.contact-form-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.contact-form-tab { min-height: 42px; padding: 9px 10px; border: 1px solid rgba(255,255,255,.16); background: transparent; color: #a2a4a9; font-size: 10px; letter-spacing: .035em; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+.contact-form-tab:hover, .contact-form-tab.is-active { border-color: var(--accent); color: var(--ink); background: rgba(198,167,123,.1); }
+.contact-form-tab:disabled { cursor: wait; opacity: .65; }
+.inquiry-destination { margin: 0 0 21px; color: #777b80; font-size: 10px; }
+.inquiry-destination strong { color: #c8c7c4; font-weight: 500; }
+.form-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 21px 18px; }
 .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .field-full { grid-column: 1 / -1; }
@@ -373,6 +380,8 @@ h1 em, h2 em { color: var(--accent-bright); font-family: var(--serif); font-weig
   .contact-section { padding: 78px 0; }
   .contact-layout { gap: 31px; }
   .contact-form-wrap { padding: 20px 15px; }
+  .contact-form-tabs { gap: 5px; }
+  .contact-form-tab { min-height: 42px; padding-inline: 5px; font-size: 9px; }
   .form-grid { grid-template-columns: 1fr; gap: 16px; }
   .field-full { grid-column: auto; }
   .form-submit-row { align-items: stretch; flex-direction: column; gap: 11px; }
