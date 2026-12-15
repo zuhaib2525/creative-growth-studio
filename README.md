@@ -21,13 +21,15 @@ The site is deployed on Vercel. The API route used by the contact forms runs ser
 
 The contact panel has three routes: creative audit submissions go to `studio@zestai.in`, billing questions go to `billing@zestai.in`, and partnership inquiries go to `partnerships@zestai.in`.
 
-Email delivery uses the Resend API from `src/app/api/contact/route.ts`. To activate delivery in Vercel:
+Email delivery uses the Resend API from `src/app/api/contact/route.ts` when `RESEND_API_KEY` is configured. If it is not configured, the route forwards submissions through FormSubmit so the forms can work before Resend credentials are available. FormSubmit sends a one-time activation email to each recipient the first time that address receives a submission; click its confirmation link to start delivery to that inbox. Until the recipient is confirmed, FormSubmit queues submissions.
+
+To use Resend instead:
 
 1. Create a Resend account and add `send.zestai.in` as a sending domain. Add the DNS records Resend provides at the DNS provider for `zestai.in`, then verify the domain in Resend. Using a sending subdomain keeps the existing root-domain email records separate.
 2. Create a Resend API key and add it in the Vercel project under **Settings → Environment Variables** as `RESEND_API_KEY` for Production. Keep the key private; do not add it to GitHub or a `NEXT_PUBLIC_` variable.
 3. Redeploy the Vercel project after both steps. The sender defaults to `Creative Growth Studio <forms@send.zestai.in>`; `CONTACT_FROM_EMAIL` can override it if needed.
 
-The API key is intentionally not included in this repository. Until it is set and the sending domain is verified, the forms will display a delivery error rather than claim a message was sent.
+The API key is intentionally not included in this repository. Keep it private; do not add it to GitHub or a `NEXT_PUBLIC_` variable.
 
 ## Before launch
 
