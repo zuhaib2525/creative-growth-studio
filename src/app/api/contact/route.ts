@@ -157,6 +157,8 @@ export async function POST(request: Request) {
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
+          Origin: origin,
+          Referer: `${origin}/`,
         },
         body: JSON.stringify({
           ...formFields,
