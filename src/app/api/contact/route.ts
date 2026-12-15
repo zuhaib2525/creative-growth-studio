@@ -123,6 +123,8 @@ export async function POST(request: Request) {
   }
 
   const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return json({ useBrowserDelivery: true });
+
   const sender = process.env.CONTACT_FROM_EMAIL || "Creative Growth Studio <forms@send.zestai.in>";
   const subjectContext = (fields.brand || fields.company || fields.organization || fields.name || "New request")
     .replace(/[\r\n]+/g, " ")
@@ -134,63 +136,29 @@ export async function POST(request: Request) {
 
   let delivery: Response;
   try {
-    if (apiKey) {
-      delivery = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: sender,
-          to: [route.recipient],
-          reply_to: fields.email,
-          subject,
-          text,
-        }),
-        signal: AbortSignal.timeout(10_000),
-      });
-    } else {
-      const formFields = Object.fromEntries(route.fields.map((field) => [field.label, fields[field.key] || "Not provided"]));
-      delivery = await fetch(`https://formsubmit.co/ajax/${route.recipient}`, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Origin: origin,
-          Referer: `${origin}/`,
-        },
-        body: JSON.stringify({
-          ...formFields,
-          email: fields.email,
-          _replyto: fields.email,
-          _subject: subject,
-          _template: "table",
-        }),
-        signal: AbortSignal.timeout(10_000),
-      });
-    }
+    delivery = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: sender,
+        to: [route.recipient],
+        reply_to: fields.email,
+        subject,
+        text,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
   } catch {
-    console.error(`[contact] ${kind} delivery request failed through ${apiKey ? "Resend" : "FormSubmit"}`);
+    console.error(`[contact] ${kind} Resend delivery request failed`);
     return json({ error: "We couldn't send your request right now. Please try again shortly." }, 502);
   }
 
   if (!delivery.ok) {
-    console.error(`[contact] ${kind} delivery provider returned HTTP ${delivery.status}`);
+    console.error(`[contact] ${kind} Resend returned HTTP ${delivery.status}`);
     return json({ error: "We couldn't send your request right now. Please try again shortly." }, 502);
-  }
-
-  if (!apiKey) {
-    try {
-      const result = JSON.parse(await delivery.text()) as { success?: unknown };
-      if (result.success === false || result.success === "false") {
-        console.error(`[contact] ${kind} delivery provider returned an unsuccessful response`);
-        return json({ error: "We couldn't send your request right now. Please try again shortly." }, 502);
-      }
-    } catch {
-      console.error(`[contact] ${kind} delivery provider returned a non-JSON response`);
-      return json({ error: "We couldn't send your request right now. Please try again shortly." }, 502);
-    }
   }
 
   return json({ success: true });

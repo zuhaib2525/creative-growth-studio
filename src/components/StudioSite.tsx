@@ -273,16 +273,35 @@ function ContactForm() {
     setMessageType("");
 
     try {
-      const fields = Object.fromEntries(new FormData(form).entries());
+      const fields = Object.fromEntries([...new FormData(form).entries()].filter(([key]) => key !== "website_confirm"));
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ kind: formKind, fields }),
       });
-      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      const result = (await response.json().catch(() => ({}))) as { error?: string; useBrowserDelivery?: boolean };
       if (!response.ok) throw new Error(result.error || "We couldn't send your request. Please try again.");
 
-      setMessage(`Thanks — your message has been sent to ${selectedForm.recipient}.`);
+      if (result.useBrowserDelivery) {
+        const subjectContext = String(fields.brand || fields.company || fields.organization || fields.name || "New request")
+          .replace(/[\r\n]+/g, " ")
+          .slice(0, 120);
+        const subject = `${formKind === "studio" ? "Creative audit request" : formKind === "billing" ? "Billing inquiry" : "Partnership inquiry"} — ${subjectContext}`;
+        const delivery = await fetch(`https://formsubmit.co/ajax/${selectedForm.recipient}`, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ...fields, _replyto: fields.email, _subject: subject, _template: "table" }),
+        });
+        const deliveryResult = (await delivery.json().catch(() => ({}))) as { success?: unknown };
+        if (!delivery.ok || deliveryResult.success === false || deliveryResult.success === "false") {
+          throw new Error("We couldn't send your request right now. Please try again shortly.");
+        }
+      }
+
+      setMessage(`Thanks — your message has been submitted to ${selectedForm.recipient}.`);
       setMessageType("success");
       form.reset();
     } catch (error) {

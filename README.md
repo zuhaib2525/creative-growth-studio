@@ -21,7 +21,7 @@ The site is deployed on Vercel. The API route used by the contact forms runs ser
 
 The contact panel has three routes: creative audit submissions go to `studio@zestai.in`, billing questions go to `billing@zestai.in`, and partnership inquiries go to `partnerships@zestai.in`.
 
-Email delivery uses the Resend API from `src/app/api/contact/route.ts` when `RESEND_API_KEY` is configured. If it is not configured, the route forwards submissions through FormSubmit so the forms can work before Resend credentials are available. FormSubmit sends a one-time activation email to each recipient the first time that address receives a submission; click its confirmation link to start delivery to that inbox. Until the recipient is confirmed, FormSubmit queues submissions.
+When `RESEND_API_KEY` is configured, the validated server route sends submissions through Resend. Without that key, the server validates the form and the browser submits through FormSubmit's AJAX endpoint. FormSubmit sends a one-time activation email to each recipient the first time that address receives a submission; click its confirmation link to start delivery to that inbox. Until the recipient is confirmed, FormSubmit queues submissions.
 
 To use Resend instead:
 
