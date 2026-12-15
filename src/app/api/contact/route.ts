@@ -169,20 +169,24 @@ export async function POST(request: Request) {
       });
     }
   } catch {
+    console.error(`[contact] ${kind} delivery request failed through ${apiKey ? "Resend" : "FormSubmit"}`);
     return json({ error: "We couldn't send your request right now. Please try again shortly." }, 502);
   }
 
   if (!delivery.ok) {
+    console.error(`[contact] ${kind} delivery provider returned HTTP ${delivery.status}`);
     return json({ error: "We couldn't send your request right now. Please try again shortly." }, 502);
   }
 
   if (!apiKey) {
     try {
-      const result = await delivery.json() as { success?: unknown };
+      const result = JSON.parse(await delivery.text()) as { success?: unknown };
       if (result.success === false || result.success === "false") {
+        console.error(`[contact] ${kind} delivery provider returned an unsuccessful response`);
         return json({ error: "We couldn't send your request right now. Please try again shortly." }, 502);
       }
     } catch {
+      console.error(`[contact] ${kind} delivery provider returned a non-JSON response`);
       return json({ error: "We couldn't send your request right now. Please try again shortly." }, 502);
     }
   }
