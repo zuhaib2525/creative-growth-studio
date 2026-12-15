@@ -152,7 +152,7 @@ export async function POST(request: Request) {
       });
     } else {
       const formFields = Object.fromEntries(route.fields.map((field) => [field.label, fields[field.key] || "Not provided"]));
-      delivery = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(route.recipient)}`, {
+      delivery = await fetch(`https://formsubmit.co/ajax/${route.recipient}`, {
         method: "POST",
         headers: {
           Accept: "application/json",
